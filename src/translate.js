@@ -54,7 +54,7 @@ async function refIndex() {
   const key = refs.map(r => r.id + ':' + (r.updatedAt || 0)).join('|');
   if (idxCache.key === key) return idxCache;
   const paras = [];
-  for (const r of refs) for (const p of await parasOfDoc(r.id)) paras.push({ ...p, title: r.title, lang: r.lang });
+  for (const r of refs) for (const p of await parasOfDoc(r.id)) paras.push({ ...p, title: r.title, lang: r.lang, unit: r.source === 'text' ? '구간' : '쪽' });
   idxCache = { key, idx: paras.length ? new Bm25(paras) : null, refs };
   return idxCache;
 }
@@ -62,7 +62,7 @@ async function refIndex() {
 export async function searchRefs(query, k = 8) {
   const ri = await refIndex();
   if (!ri.idx) return [];
-  return ri.idx.search(query, k, 0.5).map(f => ({ title: f.p.title, page: f.p.page, text: f.p.text, score: f.s }));
+  return ri.idx.search(query, k, 0.5).map(f => ({ docId: f.p.docId, n: f.p.n, unit: f.p.unit, title: f.p.title, page: f.p.page, text: f.p.text, score: f.s }));
 }
 
 export async function makeContext() {
@@ -105,8 +105,8 @@ export async function translateBatch(doc, segs, prev, ctx, signal) {
   if (ctx.ri.idx) {
     const extra = ctx.crossLang ? await crossTerms(doc, joined, ctx, signal) : '';
     const found = ctx.ri.idx.search(joined + ' ' + extra + ' ' + hits.map(h => h.ko).join(' '), 5);
-    labels = found.map((f, i) => ({ label: 'R' + (i + 1), title: f.p.title, page: f.p.page }));
-    refText = found.map((f, i) => `[R${i + 1}] 《${f.p.title}》 ${f.p.page}쪽\n${f.p.text.slice(0, 800)}`).join('\n\n');
+    labels = found.map((f, i) => ({ label: 'R' + (i + 1), docId: f.p.docId, n: f.p.n, title: f.p.title, page: f.p.page, unit: f.p.unit }));
+    refText = found.map((f, i) => `[R${i + 1}] 《${f.p.title}》 ${f.p.page}${f.p.unit}\n${f.p.text.slice(0, 800)}`).join('\n\n');
   }
 
   const langName = doc.lang && doc.lang !== 'auto' ? LANGS[doc.lang] : '(자동 판별)';
@@ -144,7 +144,7 @@ export async function translateBatch(doc, segs, prev, ctx, signal) {
       s.literal = String(x.literal || '');
       s.natural = String(x.natural);
       s.meaning = String(x.meaning || '');
-      s.cites = (x.cites || []).map(l => labels.find(b => b.label === l)).filter(Boolean).map(b => ({ title: b.title, page: b.page }));
+      s.cites = (x.cites || []).map(l => labels.find(b => b.label === l)).filter(Boolean).map(b => ({ docId: b.docId, n: b.n, title: b.title, page: b.page, unit: b.unit }));
       s.state = 'done'; ok++;
     }
   });

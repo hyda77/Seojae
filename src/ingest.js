@@ -26,18 +26,32 @@ function reflow(text) {
 
 async function pageText(page) {
   const tc = await page.getTextContent();
-  let out = '', lastY = null;
+  // 1) 같은 높이에 있는 글자 조각을 한 줄로 묶는다. 앞 줄과만 비교하므로 단이 바뀌어도 순서가 유지된다.
+  const lines = [];
+  let cur = null;
   for (const it of tc.items) {
     if (typeof it.str !== 'string') continue;
     const y = it.transform[5], hgt = it.height || 10;
-    if (lastY !== null && it.str.trim()) {
-      const dy = Math.abs(lastY - y);
-      if (dy > hgt * 1.9) out += '\n\n'; else if (dy > hgt * 0.45) out += '\n';
-    }
-    out += it.str;
-    if (it.hasEOL && !out.endsWith('\n')) out += '\n';
-    if (it.str.trim()) lastY = y;
+    if (cur && Math.abs(cur.y - y) <= hgt * 0.45) { cur.text += it.str; continue; }
+    if (!it.str.trim()) continue;
+    cur = { y, hgt, text: it.str };
+    lines.push(cur);
   }
+  // 2) 본문의 기본 줄 간격(작은 쪽 30% 지점)보다 눈에 띄게 넓을 때만 문단이 바뀐 것으로 본다.
+  //    줄 간격이 원래 넓은 문서는 기본 간격도 넓어 문단으로 오인하지 않는다.
+  const gaps = [];
+  for (let i = 1; i < lines.length; i++) { const g = lines[i - 1].y - lines[i].y; if (g > 0) gaps.push(g); }
+  gaps.sort((x, y) => x - y);
+  const base = gaps.length >= 2 ? gaps[Math.floor((gaps.length - 1) * 0.3)] : 0;
+  let out = '';
+  lines.forEach((ln, i) => {
+    if (i) {
+      const g = lines[i - 1].y - ln.y;
+      const para = g < 0 || (base ? g > base * 1.4 : g > ln.hgt * 1.9);
+      out += para ? '\n\n' : '\n';
+    }
+    out += ln.text;
+  });
   return reflow(out);
 }
 
@@ -134,9 +148,11 @@ async function loadPdf(docId) {
   return pdf;
 }
 
-/* 원본 쪽을 캔버스에 그린다. width는 CSS 픽셀. */
-export async function renderPage(doc, n, canvas, width) {
+/* 원본 쪽을 캔버스에 그린다. width는 CSS 픽셀. highlight(단락 글)를 주면 PDF 위에 그 대목을 형광펜으로 칠한다.
+   반환: { ok, highlighted } */
+export async function renderPage(doc, n, canvas, width, highlight = '') {
   if (doc.source === 'pdf') {
+    const lib = await pdfjs();
     const pdf = await loadPdf(doc.id);
     const page = await pdf.getPage(n);
     const base = page.getViewport({ scale: 1 });
@@ -145,20 +161,61 @@ export async function renderPage(doc, n, canvas, width) {
     const vp = page.getViewport({ scale });
     canvas.width = vp.width; canvas.height = vp.height;
     canvas.style.width = width + 'px'; canvas.style.height = vp.height / dpr + 'px';
-    await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-    return true;
+    const ctx = canvas.getContext('2d');
+    await page.render({ canvas, canvasContext: ctx, viewport: vp }).promise;
+    let highlighted = false;
+    if (highlight) {
+      try { highlighted = await paintHighlight(lib, page, vp, ctx, highlight); } catch { /* 표시만 못 할 뿐 쪽은 그대로 보인다 */ }
+    }
+    return { ok: true, highlighted };
   }
   if (doc.source === 'images') {
     const f = await getFile(doc.id + ':' + n);
-    if (!f) return false;
+    if (!f) return { ok: false, highlighted: false };
     const bmp = await createImageBitmap(f.blob);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = width * dpr; canvas.height = (bmp.height / bmp.width) * width * dpr;
     canvas.style.width = width + 'px'; canvas.style.height = canvas.height / dpr + 'px';
     canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    return true;
+    return { ok: true, highlighted: false };
   }
-  return false;
+  return { ok: false, highlighted: false };
+}
+
+const normCh = ch => (/[\p{L}\p{N}]/u.test(ch) ? ch.toLowerCase() : '');
+export const normText = s => [...s].map(normCh).join('');
+
+/* 쪽의 글자 조각들을 이어 붙여 단락 위치를 찾고, 겹치는 조각에 노란 칠을 한다. */
+async function paintHighlight(lib, page, vp, ctx, para) {
+  const tc = await page.getTextContent();
+  let acc = '';
+  const spans = [];
+  for (const it of tc.items) {
+    if (typeof it.str !== 'string') continue;
+    const start = acc.length;
+    acc += normText(it.str);
+    spans.push({ it, start, end: acc.length });
+  }
+  const target = normText(para);
+  if (target.length < 8) return false;
+  let from = acc.indexOf(target), to = from + target.length;
+  if (from < 0 && target.length > 80) {
+    const a = acc.indexOf(target.slice(0, 50));
+    if (a >= 0) { const e = acc.indexOf(target.slice(-50), a); from = a; to = e >= 0 ? e + 50 : a + target.length; }
+  }
+  if (from < 0) return false;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 214, 0, 0.42)';
+  let any = false;
+  for (const s of spans) {
+    if (s.end <= from || s.start >= to || s.end === s.start) continue;
+    const tx = lib.Util.transform(vp.transform, s.it.transform);
+    const hgt = Math.hypot(tx[2], tx[3]);
+    ctx.fillRect(tx[4], tx[5] - hgt * 0.95, s.it.width * vp.scale, hgt * 1.2);
+    any = true;
+  }
+  ctx.restore();
+  return any;
 }
 
 async function pageImageBlob(doc, n) {

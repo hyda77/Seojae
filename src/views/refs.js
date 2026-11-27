@@ -3,6 +3,7 @@ import { listDocs, deleteDoc, putDoc } from '../store.js';
 import { ingestFile } from '../ingest.js';
 import { indexRef } from '../job.js';
 import { searchRefs } from '../translate.js';
+import { openRefViewer } from './refviewer.js';
 import { errorText } from '../claude.js';
 
 const KINDS = ['사전·용어집', '주석·해설서', '논문·연구서', '기존 번역본', '기타'];
@@ -33,7 +34,7 @@ export function renderRefs(root) {
   }
 
   root.append(
-    h('div', { class: 'head' }, h('div', {}, h('h1', { text: '참고 문헌' }), h('div', { class: 'sub', text: '사전, 주석서, 논문, 기존 번역본을 올려 두면 번역할 때 관련 대목을 찾아 근거로 씁니다.' }))),
+    h('div', { class: 'head' }, h('div', {}, h('h1', { text: '참고 문헌' }), h('div', { class: 'sub', text: '사전, 주석서, 논문, 기존 번역본을 올려 두면 번역할 때 관련 대목을 찾아 참고합니다.' }))),
     h('div', { class: 'card stack' },
       h('div', { class: 'two' }, h('label', { class: 'f', for: 'rk' }, '종류', kind), h('label', { class: 'f', for: 'ra' }, '저자·출처', author)),
       h('div', { class: 'btns' }, h('button', { class: 'btn primary', type: 'button', onclick: async () => upload(await pickFiles({ accept: '.pdf,.docx,.txt,.md,.text,image/*', multiple: true })) }, '문헌 올리기')),
@@ -48,13 +49,13 @@ export function renderRefs(root) {
     if (!q.value.trim()) return;
     const found = await searchRefs(q.value, 8);
     if (!found.length) { results.append(h('div', { class: 'hint', text: '찾은 대목이 없습니다. 사용 중으로 켜 둔 문헌의 단어와 같은 말로 찾아 보세요.' })); return; }
-    for (const f of found) results.append(h('div', { class: 'card' }, h('div', { class: 'chip', text: `《${f.title}》 ${f.page}쪽` }), h('p', { style: 'font-family:var(--serif);margin-top:8px', text: f.text })));
+    for (const f of found) results.append(h('div', { class: 'card' }, h('button', { class: 'chip cite', type: 'button', onclick: () => openRefViewer(f) }, `《${f.title}》 ${f.page}${f.unit || '쪽'} — 눌러서 문헌에서 보기`), h('p', { style: 'font-family:var(--serif);margin-top:8px', text: f.text })));
   }
 
   async function draw() {
     const docs = await listDocs('ref');
     list.textContent = '';
-    if (!docs.length) { list.append(h('div', { class: 'empty' }, h('h3', { text: '올려 둔 참고 문헌이 없습니다' }), 'AA 공식 번역본, 용어집, 주석서를 올려 두면 번역의 근거가 됩니다.')); return; }
+    if (!docs.length) { list.append(h('div', { class: 'empty' }, h('h3', { text: '올려 둔 참고 문헌이 없습니다' }), 'AA 공식 번역본, 용어집, 주석서를 올려 두면 번역할 때 참고합니다.')); return; }
     for (const d of docs) {
       const on = d.enabled !== false;
       const cb = h('input', { type: 'checkbox', id: 'en-' + d.id }); cb.checked = on;

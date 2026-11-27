@@ -65,6 +65,7 @@ export async function replaceParas(docId, list) {
   for (const p of list) tx.store.put(p);
   await tx.done;
 }
+export async function getPara(docId, n) { return (await db()).get('paras', [docId, n]); }
 export async function parasOfDoc(docId) { return (await db()).getAll('paras', range(docId)); }
 
 /* glossary */

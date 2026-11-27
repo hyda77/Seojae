@@ -1,6 +1,6 @@
 :root{
   --bg:#f2f5f8; --surface:#ffffff; --ink:#1a2330; --muted:#5b6978; --line:#d8dfe6;
-  --accent:#1d5f8c; --accent-soft:#e6eff6; --accent-ink:#ffffff; --warn:#b03a2e; --ok:#2d7a4f;
+  --hl:#ffe58a; --accent:#1d5f8c; --accent-soft:#e6eff6; --accent-ink:#ffffff; --warn:#b03a2e; --ok:#2d7a4f;
   --serif:"Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","Batang",Georgia,serif;
   --sans:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   color-scheme:light;
@@ -8,7 +8,7 @@
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#10161c; --surface:#18202a; --ink:#e5eaf0; --muted:#9aa8b7; --line:#2a3541;
-    --accent:#7db3dc; --accent-soft:#1d2b39; --accent-ink:#0e1a24; --warn:#e48a7f; --ok:#74c496;
+    --accent:#7db3dc; --accent-soft:#1d2b39; --accent-ink:#0e1a24; --warn:#e48a7f; --ok:#74c496; --hl:#6b5a14;
     color-scheme:dark;
   }
 }
@@ -112,3 +112,13 @@ canvas.pageimg{max-width:100%;border:1px solid var(--line);border-radius:6px;bac
 .ety summary{cursor:pointer;font-weight:600;font-size:.9rem}
 .sheet-text{margin:6px 0 0;line-height:1.75}
 .sheet-src{font-size:.78rem;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line);line-height:1.6}
+
+/* 참고 문헌 보기 */
+.chip.cite{cursor:pointer;background:var(--surface);color:var(--accent);border-color:var(--accent);font:inherit;font-size:.78rem;padding:4px 11px;text-align:left}
+.chip.cite:hover{background:var(--accent-soft)}
+.sheet.tall{max-height:92dvh;min-height:60dvh}
+mark.hl{background:var(--hl);color:inherit;padding:1px 2px;border-radius:3px}
+.reftext{font:400 1.02rem/1.85 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.tabs2{display:flex;gap:6px;margin:0 0 10px}
+.tabs2 button{flex:1}
+.tabs2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
