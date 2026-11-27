@@ -3,6 +3,7 @@ import { getDoc, putDoc, getPage, putPage, putSeg, segsOfPage, segsOfDoc, delete
 import { renderPage, runOcrAndSave, canOcr, shrinkImage } from '../ingest.js';
 import { bus, job, runTranslate, ensureSegments, retranslate } from '../job.js';
 import { errorText } from '../claude.js';
+import { openWordSheet } from './wordsheet.js';
 
 const AA_PRESET = 'Alcoholics Anonymous(AA) 문헌이다. 빅북, 12단계, 12전통 등 AA 공동체의 관용 용어는 용어집을 우선해 일관되게 옮긴다. 1930~50년대 미국 영어와 기독교적·옥스퍼드 그룹의 배경이 있는 표현, 당시의 알코올중독 인식을 알고 번역에 반영한다. 한국 AA의 공식 번역어가 용어집이나 참고 문헌에 있으면 그것을 따른다.';
 
@@ -148,8 +149,8 @@ export function renderDoc(root, id) {
     c.append(h('div', { class: 'row' }, h('div', { class: 'lbl' }, h('b', { text: String(k + 1) }), '원문'), h('div', { class: 'src', lang }, s.src)));
     if (s.state === 'done') {
       c.append(
-        h('div', { class: 'row' }, h('div', { class: 'lbl', text: '단어·구문' }),
-          h('div', { class: 'glossrow' }, s.tokens.map(t => h('span', { class: 'tok' }, h('span', { class: 'w', lang }, t.w), h('span', { class: 'g', text: t.g }))))),
+        h('div', { class: 'row' }, h('div', { class: 'lbl' }, '단어·구문', h('span', { class: 'lblhint', text: '눌러서 사전 보기' })),
+          h('div', { class: 'glossrow' }, s.tokens.map(t => h('button', { class: 'tok', type: 'button', 'aria-label': `${t.w} 사전 보기`, onclick: () => openWordSheet({ doc, seg: s, token: t }) }, h('span', { class: 'w', lang }, t.w), h('span', { class: 'g', text: t.g }))))),
         ...(s.literal ? [h('div', { class: 'row' }, h('div', { class: 'lbl', text: '직역' }), h('div', { class: 'lit', text: s.literal }))] : []),
         h('div', { class: 'row' }, h('div', { class: 'lbl', text: '번역' }), h('div', { class: 'nat', text: s.natural })),
         ...(s.meaning ? [h('div', { class: 'row' }, h('div', { class: 'lbl', text: '의미와 해석' }), h('div', { class: 'mean', text: s.meaning }))] : []),
