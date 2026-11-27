@@ -42,7 +42,7 @@ export async function ensureSegments(doc, n) {
   const page = await getPage(doc.id, n);
   const mode = (await getKV('segMode')) || 'sentence';
   const parts = splitSegments(page?.text || '', mode);
-  segs = parts.map((src, k) => ({ docId: doc.id, idx: n * 10000 + k, page: n, src, tokens: [], natural: '', meaning: '', cites: [], state: 'pending' }));
+  segs = parts.map((src, k) => ({ docId: doc.id, idx: n * 10000 + k, page: n, src, tokens: [], literal: '', natural: '', meaning: '', cites: [], state: 'pending' }));
   if (segs.length) await putSegs(segs);
   return segs;
 }

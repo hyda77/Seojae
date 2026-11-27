@@ -7,7 +7,7 @@ export function renderSettings(root) {
   const key = h('input', { type: 'password', id: 's-key', autocomplete: 'off', placeholder: 'sk-ant-…' });
   const model = h('select', { id: 's-model' }, MODELS.map(m => h('option', { value: m.id, text: m.label })));
   const style = h('select', { id: 's-style' }, Object.keys(STYLES).map(s => h('option', { text: s })));
-  const seg = h('select', { id: 's-seg' }, h('option', { value: 'sentence', text: '문장 단위 (대역이 촘촘함)' }), h('option', { value: 'paragraph', text: '문단 단위 (호출이 적음)' }));
+  const seg = h('select', { id: 's-seg' }, h('option', { value: 'sentence', text: '문장 단위 (단어·구문이 촘촘함)' }), h('option', { value: 'paragraph', text: '문단 단위 (호출이 적음)' }));
   const ocr = h('input', { type: 'checkbox', id: 's-ocr' });
   const cross = h('input', { type: 'checkbox', id: 's-cross' });
   const keyState = h('div', { class: 'hint' });

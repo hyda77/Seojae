@@ -148,8 +148,9 @@ export function renderDoc(root, id) {
     c.append(h('div', { class: 'row' }, h('div', { class: 'lbl' }, h('b', { text: String(k + 1) }), '원문'), h('div', { class: 'src', lang }, s.src)));
     if (s.state === 'done') {
       c.append(
-        h('div', { class: 'row' }, h('div', { class: 'lbl', text: '대역' }),
+        h('div', { class: 'row' }, h('div', { class: 'lbl', text: '단어·구문' }),
           h('div', { class: 'glossrow' }, s.tokens.map(t => h('span', { class: 'tok' }, h('span', { class: 'w', lang }, t.w), h('span', { class: 'g', text: t.g }))))),
+        s.literal ? h('div', { class: 'row' }, h('div', { class: 'lbl', text: '직역' }), h('div', { class: 'lit', text: s.literal })) : null,
         h('div', { class: 'row' }, h('div', { class: 'lbl', text: '번역' }), h('div', { class: 'nat', text: s.natural })),
         h('div', { class: 'row' }, h('div', { class: 'lbl', text: '의미와 해석' }), h('div', { class: 'mean', text: s.meaning }),
           s.cites?.length ? h('div', { class: 'cites' }, s.cites.map(x => h('span', { class: 'chip', text: `근거: 《${x.title}》 ${x.page}쪽` }))) : null),
@@ -163,11 +164,12 @@ export function renderDoc(root, id) {
     return c;
   }
   function editSeg(s, c, k) {
+    const lit = h('textarea', { 'aria-label': '직역', style: 'min-height:80px' }, s.literal || '');
     const nat = h('textarea', { 'aria-label': '번역', style: 'min-height:110px' }, s.natural);
     const mean = h('textarea', { 'aria-label': '의미와 해석', style: 'min-height:110px;font-family:var(--sans);font-size:.92rem' }, s.meaning);
-    const form = h('div', { class: 'stack', style: 'padding:12px 0' }, h('label', { class: 'f' }, '번역', nat), h('label', { class: 'f' }, '의미와 해석', mean),
+    const form = h('div', { class: 'stack', style: 'padding:12px 0' }, h('label', { class: 'f' }, '직역', lit), h('label', { class: 'f' }, '번역', nat), h('label', { class: 'f' }, '의미와 해석', mean),
       h('div', { class: 'btns' },
-        h('button', { class: 'btn primary', type: 'button', onclick: async () => { s.natural = nat.value; s.meaning = mean.value; s.edited = true; await putSeg(s); c.replaceWith(card(s, k)); } }, '저장'),
+        h('button', { class: 'btn primary', type: 'button', onclick: async () => { s.literal = lit.value; s.natural = nat.value; s.meaning = mean.value; s.edited = true; await putSeg(s); c.replaceWith(card(s, k)); } }, '저장'),
         h('button', { class: 'btn', type: 'button', onclick: () => c.replaceWith(card(s, k)) }, '취소')));
     c.querySelectorAll('.row:nth-child(n+3), .segtools').forEach(e => e.remove());
     c.append(form);
@@ -203,7 +205,7 @@ export function renderDoc(root, id) {
     for (const s of segs) {
       if (s.state !== 'done') continue;
       if (s.page !== page) { page = s.page; L.push(`## ${page}${doc.source === 'text' ? '구간' : '쪽'}`, ''); }
-      L.push(`**원문** ${s.src}`, '', '**대역** ' + s.tokens.map(t => `${t.w}(${t.g})`).join(' '), '', `**번역** ${s.natural}`, '', `**해석** ${s.meaning}`, '');
+      L.push(`**원문** ${s.src}`, '', '**단어·구문** ' + s.tokens.map(t => `${t.w}(${t.g})`).join(' '), '', ...(s.literal ? [`**직역** ${s.literal}`, ''] : []), `**번역** ${s.natural}`, '', `**해석** ${s.meaning}`, '');
       if (s.cites?.length) L.push('근거: ' + s.cites.map(x => `《${x.title}》 ${x.page}쪽`).join(', '), '');
     }
     return L.join('\n');

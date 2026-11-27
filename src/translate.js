@@ -21,12 +21,13 @@ const TOOL = {
           type: 'object',
           properties: {
             i: { type: 'integer', description: '구절 번호' },
-            tokens: { type: 'array', description: '대역. 원문을 어순대로 끊은 단위와 한국어 풀이', items: { type: 'object', properties: { w: { type: 'string' }, g: { type: 'string' } }, required: ['w', 'g'] } },
+            tokens: { type: 'array', description: '단어·구문. 원문을 어순대로 끊은 단위와 한국어 풀이', items: { type: 'object', properties: { w: { type: 'string' }, g: { type: 'string' } }, required: ['w', 'g'] } },
+            literal: { type: 'string', description: '직역. 단어·구문의 풀이를 원문 어순 그대로 이어 붙인 문장' },
             natural: { type: 'string', description: '자연스러운 한국어 번역' },
             meaning: { type: 'string', description: '의미와 해석(2~4문장)' },
             cites: { type: 'array', items: { type: 'string' }, description: '근거로 삼은 참고 문헌 라벨(R1 등). 없으면 빈 배열' }
           },
-          required: ['i', 'tokens', 'natural', 'meaning']
+          required: ['i', 'tokens', 'literal', 'natural', 'meaning']
         }
       }
     },
@@ -116,7 +117,8 @@ export async function translateBatch(doc, segs, prev, ctx, signal) {
     prev ? `[바로 앞 구절]\n원문: ${prev.src}\n번역: ${prev.natural}` : '',
     '[번역할 구절]\n' + segs.map((s, k) => `${k + 1}. ${s.src}`).join('\n'),
     '각 구절에 대해 제출할 것:\n' +
-    '- tokens(대역): 원문을 어순 그대로 단어·어절·구 단위로 끊고 단위마다 한국어 풀이를 붙인다. w는 원문 글자 그대로(구두점은 앞 단위에 붙임)이며 이어 붙이면 원문이 되어야 한다. g는 짧은 풀이이고 문법 정보는 가운데점으로 덧붙인다(예: 과거·3인칭). 한문은 글자마다가 아니라 의미 단위로 끊는다.\n' +
+    '- tokens(단어·구문): 원문을 어순 그대로 단어·어절·구 단위로 끊고 단위마다 한국어 풀이를 붙인다. w는 원문 글자 그대로(구두점은 앞 단위에 붙임)이며 이어 붙이면 원문이 되어야 한다. g는 짧은 풀이이고 문법 정보는 가운데점으로 덧붙인다(예: 과거·3인칭). 한문은 글자마다가 아니라 의미 단위로 끊는다.\n' +
+    '- literal(직역): tokens의 풀이를 원문 어순 그대로 이어서 한 문장으로 만든다. 문장을 재배열하거나 다듬거나 의역하지 않고 원문 구조를 그대로 따른다. 어색해도 되며 한국어 조사와 어미만 최소한으로 보정한다. 자연스럽게 고치는 일은 natural에서 한다.\n' +
     '- natural: 자연스러운 한국어 번역.\n' +
     '- meaning: 의미와 해석 2~4문장. 핵심 개념과 용어, 문법·어휘의 까다로운 점, 배경과 문맥, 해석이 갈리는 곳.\n' +
     '- cites: 근거로 삼은 참고 문헌 라벨 배열(없으면 빈 배열).'
@@ -131,6 +133,7 @@ export async function translateBatch(doc, segs, prev, ctx, signal) {
     const x = byI.get(k + 1);
     if (x && Array.isArray(x.tokens) && x.natural) {
       s.tokens = x.tokens.filter(t => t && t.w != null).map(t => ({ w: String(t.w), g: String(t.g ?? '') }));
+      s.literal = String(x.literal || '');
       s.natural = String(x.natural);
       s.meaning = String(x.meaning || '');
       s.cites = (x.cites || []).map(l => labels.find(b => b.label === l)).filter(Boolean).map(b => ({ title: b.title, page: b.page }));
