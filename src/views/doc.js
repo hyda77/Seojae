@@ -150,7 +150,7 @@ export function renderDoc(root, id) {
       c.append(
         h('div', { class: 'row' }, h('div', { class: 'lbl', text: '단어·구문' }),
           h('div', { class: 'glossrow' }, s.tokens.map(t => h('span', { class: 'tok' }, h('span', { class: 'w', lang }, t.w), h('span', { class: 'g', text: t.g }))))),
-        s.literal ? h('div', { class: 'row' }, h('div', { class: 'lbl', text: '직역' }), h('div', { class: 'lit', text: s.literal })) : null,
+        ...(s.literal ? [h('div', { class: 'row' }, h('div', { class: 'lbl', text: '직역' }), h('div', { class: 'lit', text: s.literal }))] : []),
         h('div', { class: 'row' }, h('div', { class: 'lbl', text: '번역' }), h('div', { class: 'nat', text: s.natural })),
         h('div', { class: 'row' }, h('div', { class: 'lbl', text: '의미와 해석' }), h('div', { class: 'mean', text: s.meaning }),
           s.cites?.length ? h('div', { class: 'cites' }, s.cites.map(x => h('span', { class: 'chip', text: `근거: 《${x.title}》 ${x.page}쪽` }))) : null),
