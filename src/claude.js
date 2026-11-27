@@ -28,12 +28,17 @@ export const ERROR_COPY = {
 };
 export const errorText = e => (ERROR_COPY[e?.code] || '문제가 생겼습니다.') + (e?.detail && e.code !== 'cancelled' ? ' (' + e.detail.slice(0, 160) + ')' : '');
 
-export async function callClaude({ system, messages, tool, maxTokens = 8192, model, signal }) {
+export async function callClaude({ system, messages, tool, maxTokens = 16000, model, signal }) {
   const key = (await getKV('apiKey')) || '';
   if (!key) throw new AppError('nokey');
   const body = { model: model || (await getKV('model')) || DEFAULT_MODEL, max_tokens: maxTokens, messages };
+  if (tool) {
+    // 일부 모델은 tool_choice 강제(type: tool/any)를 지원하지 않으므로 auto로 두고 지시문으로 요청한다.
+    body.tools = [tool];
+    body.tool_choice = { type: 'auto' };
+    system = (system ? system + '\n\n' : '') + `결과는 반드시 ${tool.name} 도구를 호출해 제출한다. 도구 호출 외의 글은 쓰지 않는다.`;
+  }
   if (system) body.system = system;
-  if (tool) { body.tools = [tool]; body.tool_choice = { type: 'tool', name: tool.name }; }
   let delay = 3000;
   for (let attempt = 0; attempt < 4; attempt++) {
     let res;
@@ -68,9 +73,14 @@ export async function callClaude({ system, messages, tool, maxTokens = 8192, mod
 }
 
 export function toolInput(resp, name) {
-  const b = (resp.content || []).find(c => c.type === 'tool_use' && c.name === name);
-  if (!b) throw new AppError('no_tool');
   if (resp.stop_reason === 'max_tokens') throw new AppError('truncated');
+  const b = (resp.content || []).find(c => c.type === 'tool_use' && c.name === name);
+  if (!b) {
+    // 도구 대신 글로 답한 경우: 글 속의 JSON을 꺼내 본다.
+    const t = textOf(resp), a = t.indexOf('{'), z = t.lastIndexOf('}');
+    if (a >= 0 && z > a) { try { return JSON.parse(t.slice(a, z + 1)); } catch { /* 아래에서 실패 처리 */ } }
+    throw new AppError('no_tool');
+  }
   let input = b.input;
   if (typeof input === 'string') { try { input = JSON.parse(input); } catch { throw new AppError('no_tool'); } }
   return input;

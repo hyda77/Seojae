@@ -81,7 +81,7 @@ async function crossTerms(doc, text, ctx, signal) {
   if (!other.length) return '';
   try {
     const resp = await callClaude({
-      model: CHEAP_MODEL, signal, maxTokens: 600, tool: TERMS_TOOL,
+      model: CHEAP_MODEL, signal, maxTokens: 2000, tool: TERMS_TOOL,
       messages: [{ role: 'user', content: `다음 원문 구절과 관련된 핵심 개념어를 ${other.map(l => LANGS[l] || l).join(', ')}(으)로 바꿔 검색어 12개 이내로 제출하라. 한국어라면 번역문에서 쓰일 법한 단어(어간 형태)로 적는다.\n\n${text}` }]
     });
     return (toolInput(resp, 'submit_terms').terms || []).join(' ');
@@ -122,7 +122,7 @@ export async function translateBatch(doc, segs, prev, ctx, signal) {
     '- cites: 근거로 삼은 참고 문헌 라벨 배열(없으면 빈 배열).'
   ].filter(Boolean).join('\n\n');
 
-  const resp = await callClaude({ system, messages: [{ role: 'user', content: user }], tool: TOOL, maxTokens: 8192, signal });
+  const resp = await callClaude({ system, messages: [{ role: 'user', content: user }], tool: TOOL, signal });
   const items = toolInput(resp, 'submit_translation').items;
   if (!Array.isArray(items)) throw new AppError('no_tool');
   const byI = new Map(items.map(x => [Number(x.i), x]));
