@@ -4,7 +4,7 @@ import { renderPage, runOcrAndSave, canOcr, shrinkImage } from '../ingest.js';
 import { bus, job, runTranslate, ensureSegments, retranslate } from '../job.js';
 import { errorText } from '../claude.js';
 
-const AA_PRESET = 'Alcoholics Anonymous(AA) 문헌이다. 빅북, 12단계, 12전통 등 AA 공동체의 관용 용어는 용어집을 우선해 일관되게 옮긴다. 1930~50년대 미국 영어, 기독교적·옥스퍼드 그룹의 배경이 있는 표현, 당시의 알코올중독 인식은 해석에서 설명한다. 한국 AA의 공식 번역어가 용어집이나 참고 문헌에 있으면 그것을 따른다.';
+const AA_PRESET = 'Alcoholics Anonymous(AA) 문헌이다. 빅북, 12단계, 12전통 등 AA 공동체의 관용 용어는 용어집을 우선해 일관되게 옮긴다. 1930~50년대 미국 영어와 기독교적·옥스퍼드 그룹의 배경이 있는 표현, 당시의 알코올중독 인식을 알고 번역에 반영한다. 한국 AA의 공식 번역어가 용어집이나 참고 문헌에 있으면 그것을 따른다.';
 
 export function renderDoc(root, id) {
   let doc, n = 1, alive = true;
@@ -152,8 +152,8 @@ export function renderDoc(root, id) {
           h('div', { class: 'glossrow' }, s.tokens.map(t => h('span', { class: 'tok' }, h('span', { class: 'w', lang }, t.w), h('span', { class: 'g', text: t.g }))))),
         ...(s.literal ? [h('div', { class: 'row' }, h('div', { class: 'lbl', text: '직역' }), h('div', { class: 'lit', text: s.literal }))] : []),
         h('div', { class: 'row' }, h('div', { class: 'lbl', text: '번역' }), h('div', { class: 'nat', text: s.natural })),
-        h('div', { class: 'row' }, h('div', { class: 'lbl', text: '의미와 해석' }), h('div', { class: 'mean', text: s.meaning }),
-          s.cites?.length ? h('div', { class: 'cites' }, s.cites.map(x => h('span', { class: 'chip', text: `근거: 《${x.title}》 ${x.page}쪽` }))) : null),
+        ...(s.meaning ? [h('div', { class: 'row' }, h('div', { class: 'lbl', text: '의미와 해석' }), h('div', { class: 'mean', text: s.meaning }))] : []),
+        ...(s.cites?.length ? [h('div', { class: 'cites', style: 'padding:0 0 10px' }, s.cites.map(x => h('span', { class: 'chip', text: `근거: 《${x.title}》 ${x.page}쪽` })))] : []),
         h('div', { class: 'segtools' },
           h('button', { class: 'btn small', type: 'button', onclick: () => editSeg(s, c, k) }, '고치기'),
           h('button', { class: 'btn small', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(`${s.src}\n${s.natural}`); toast('복사했습니다.'); } catch { toast('복사하지 못했습니다.'); } } }, '복사'),
@@ -167,11 +167,11 @@ export function renderDoc(root, id) {
     const lit = h('textarea', { 'aria-label': '직역', style: 'min-height:80px' }, s.literal || '');
     const nat = h('textarea', { 'aria-label': '번역', style: 'min-height:110px' }, s.natural);
     const mean = h('textarea', { 'aria-label': '의미와 해석', style: 'min-height:110px;font-family:var(--sans);font-size:.92rem' }, s.meaning);
-    const form = h('div', { class: 'stack', style: 'padding:12px 0' }, h('label', { class: 'f' }, '직역', lit), h('label', { class: 'f' }, '번역', nat), h('label', { class: 'f' }, '의미와 해석', mean),
+    const form = h('div', { class: 'stack', style: 'padding:12px 0' }, h('label', { class: 'f' }, '직역', lit), h('label', { class: 'f' }, '번역', nat), ...(s.meaning ? [h('label', { class: 'f' }, '의미와 해석', mean)] : []),
       h('div', { class: 'btns' },
-        h('button', { class: 'btn primary', type: 'button', onclick: async () => { s.literal = lit.value; s.natural = nat.value; s.meaning = mean.value; s.edited = true; await putSeg(s); c.replaceWith(card(s, k)); } }, '저장'),
+        h('button', { class: 'btn primary', type: 'button', onclick: async () => { s.literal = lit.value; s.natural = nat.value; if (s.meaning) s.meaning = mean.value; s.edited = true; await putSeg(s); c.replaceWith(card(s, k)); } }, '저장'),
         h('button', { class: 'btn', type: 'button', onclick: () => c.replaceWith(card(s, k)) }, '취소')));
-    c.querySelectorAll('.row:nth-child(n+3), .segtools').forEach(e => e.remove());
+    c.querySelectorAll('.row:nth-child(n+3), .segtools, .cites').forEach(e => e.remove());
     c.append(form);
   }
   async function redo(s) {
@@ -205,7 +205,7 @@ export function renderDoc(root, id) {
     for (const s of segs) {
       if (s.state !== 'done') continue;
       if (s.page !== page) { page = s.page; L.push(`## ${page}${doc.source === 'text' ? '구간' : '쪽'}`, ''); }
-      L.push(`**원문** ${s.src}`, '', '**단어·구문** ' + s.tokens.map(t => `${t.w}(${t.g})`).join(' '), '', ...(s.literal ? [`**직역** ${s.literal}`, ''] : []), `**번역** ${s.natural}`, '', `**해석** ${s.meaning}`, '');
+      L.push(`**원문** ${s.src}`, '', '**단어·구문** ' + s.tokens.map(t => `${t.w}(${t.g})`).join(' '), '', ...(s.literal ? [`**직역** ${s.literal}`, ''] : []), `**번역** ${s.natural}`, '', ...(s.meaning ? [`**해석** ${s.meaning}`, ''] : []));
       if (s.cites?.length) L.push('근거: ' + s.cites.map(x => `《${x.title}》 ${x.page}쪽`).join(', '), '');
     }
     return L.join('\n');

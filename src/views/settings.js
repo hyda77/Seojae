@@ -10,6 +10,7 @@ export function renderSettings(root) {
   const seg = h('select', { id: 's-seg' }, h('option', { value: 'sentence', text: '문장 단위 (단어·구문이 촘촘함)' }), h('option', { value: 'paragraph', text: '문단 단위 (호출이 적음)' }));
   const ocr = h('input', { type: 'checkbox', id: 's-ocr' });
   const cross = h('input', { type: 'checkbox', id: 's-cross' });
+  const meaning = h('input', { type: 'checkbox', id: 's-meaning' });
   const keyState = h('div', { class: 'hint' });
   const storage = h('div', { class: 'hint' });
 
@@ -21,6 +22,7 @@ export function renderSettings(root) {
     seg.value = (await getKV('segMode')) || 'sentence';
     ocr.checked = (await getKV('autoOcr')) !== false;
     cross.checked = (await getKV('crossLang')) !== false;
+    meaning.checked = (await getKV('withMeaning')) === true;
     try {
       const e = await navigator.storage.estimate(); const p = await navigator.storage.persisted?.();
       storage.textContent = `저장 공간 ${(e.usage / 1048576).toFixed(1)}MB 사용 · 영구 보관 ${p ? '허용됨' : '아직 아님'}`;
@@ -33,6 +35,7 @@ export function renderSettings(root) {
   seg.addEventListener('change', () => save('segMode', seg.value));
   ocr.addEventListener('change', () => save('autoOcr', ocr.checked));
   cross.addEventListener('change', () => save('crossLang', cross.checked));
+  meaning.addEventListener('change', () => save('withMeaning', meaning.checked));
 
   root.append(
     h('div', { class: 'head' }, h('div', {}, h('h1', { text: '설정' }))),
@@ -58,7 +61,8 @@ export function renderSettings(root) {
       h('label', { class: 'f', for: 's-style' }, '번역 문체', style),
       h('label', { class: 'f', for: 's-seg' }, '구절 나누기', seg),
       h('label', { style: 'display:flex;gap:10px;align-items:center' }, ocr, '글자가 없는 쪽(스캔·사진)은 번역 전에 자동으로 읽기'),
-      h('label', { style: 'display:flex;gap:10px;align-items:center' }, cross, '언어가 다른 참고 문헌도 찾기 (짧은 추가 호출이 듭니다)')),
+      h('label', { style: 'display:flex;gap:10px;align-items:center' }, cross, '언어가 다른 참고 문헌도 찾기 (짧은 추가 호출이 듭니다)'),
+      h('label', { style: 'display:flex;gap:10px;align-items:center' }, meaning, '의미와 해석도 덧붙이기 (답이 길어져 시간과 비용이 늘어납니다)')),
     h('div', { class: 'card stack', style: 'margin-top:12px' },
       h('h2', { text: '백업' }),
       h('div', { class: 'hint', text: '문헌의 글, 번역, 참고 문헌 색인, 용어집, 설정을 파일 하나로 저장합니다. 원본 PDF·사진 파일과 API 키는 들어가지 않습니다. 브라우저 데이터가 지워질 때를 대비해 가끔 내려받으세요.' }),

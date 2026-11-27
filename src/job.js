@@ -71,7 +71,8 @@ export async function runTranslate(docId, pages) {
       }
       const segs = await ensureSegments(doc, n);
       emit('page', { docId, page: n });
-      const pending = segs.filter(s => s.state !== 'done');
+      // 직역 줄이 생기기 전에 번역한 구절(literal 필드 없음)도 다시 번역해 새 형식으로 채운다.
+      const pending = segs.filter(s => s.state !== 'done' || (s.literal === undefined && !s.edited));
       if (pending.length) {
         let prev = null;
         if (pending[0] === segs[0]) {
