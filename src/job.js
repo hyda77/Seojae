@@ -1,5 +1,5 @@
 import { getDoc, getPage, getPages, putDoc, putSeg, putSegs, segsOfPage, getKV } from './store.js';
-import { splitSegments, paragraphsOf } from './segment.js';
+import { splitSegmentsP, paragraphsOf } from './segment.js';
 import { makeContext, translateBatch } from './translate.js';
 import { runOcrAndSave, canOcr } from './ingest.js';
 import { replaceParas } from './store.js';
@@ -41,8 +41,8 @@ export async function ensureSegments(doc, n) {
   if (segs.length) return segs;
   const page = await getPage(doc.id, n);
   const mode = (await getKV('segMode')) || 'sentence';
-  const parts = splitSegments(page?.text || '', mode);
-  segs = parts.map((src, k) => ({ docId: doc.id, idx: n * 10000 + k, page: n, src, tokens: [], literal: '', natural: '', meaning: '', cites: [], state: 'pending' }));
+  const parts = splitSegmentsP(page?.text || '', mode);
+  segs = parts.map(({ src, para }, k) => ({ docId: doc.id, idx: n * 10000 + k, page: n, para, src, tokens: [], literal: '', natural: '', meaning: '', cites: [], state: 'pending' }));
   if (segs.length) await putSegs(segs);
   return segs;
 }

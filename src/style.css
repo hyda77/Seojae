@@ -122,3 +122,41 @@ mark.hl{background:var(--hl);color:inherit;padding:1px 2px;border-radius:3px}
 .tabs2{display:flex;gap:6px;margin:0 0 10px}
 .tabs2 button{flex:1}
 .tabs2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* 내보내기 */
+.xgroup{display:flex;flex-direction:column;gap:6px}
+.xlabel{font:700 .7rem var(--sans);letter-spacing:.1em;color:var(--muted)}
+.xchecks{display:flex;flex-wrap:wrap;gap:8px 14px}
+.xcheck{display:flex;gap:8px;align-items:center;font-size:.92rem;min-height:36px}
+.xcheck.off{opacity:.4}
+.xcheck input{width:20px;height:20px}
+#printroot{display:none}
+@media print{
+  #app,#toast,.sheet-overlay{display:none!important}
+  #printroot{display:block!important}
+  body{background:#fff;color:#000}
+  .pr{font:11pt/1.6 "Noto Sans KR","Malgun Gothic",sans-serif;color:#000}
+  .pr h1{font:700 20pt var(--serif);margin:0 0 4pt}
+  .pr h2{font:700 13pt var(--serif);margin:16pt 0 6pt;break-after:avoid}
+  .pr-meta{color:#555;margin-bottom:12pt}
+  .pr-seg{break-inside:avoid;margin:0 0 12pt}
+  .pr-src{font:400 11.5pt/1.7 "Noto Serif KR","Batang",serif;margin:0 0 4pt}
+  .pr-n{font:700 9pt sans-serif;color:#1d5f8c}
+  .pr-toks{display:flex;flex-wrap:wrap;gap:3pt 4pt;margin:2pt 0 4pt}
+  .pr-tok{display:inline-flex;flex-direction:column;background:#e6eff6;padding:1pt 4pt;border-radius:2pt}
+  .pr-tok .w{font:400 10pt "Noto Serif KR",serif}
+  .pr-tok .g{font:700 7.5pt sans-serif;color:#1d5f8c}
+  .pr-lit{font-size:9.5pt;color:#555;margin:0 0 2pt}
+  .pr-l{font:700 8pt sans-serif;color:#888}
+  .pr-nat{font:400 11.5pt/1.8 "Noto Serif KR","Batang",serif;margin:2pt 0}
+  .pr-mean{font-size:9pt;color:#333;background:#f3f5f8;padding:3pt 5pt;margin-top:2pt}
+  .pr-cite{font-size:8pt;color:#777;font-style:italic}
+  table.pr-par{width:100%;border-collapse:collapse}
+  .pr-par th,.pr-par td{border:1px solid #c9d3dc;padding:4pt 6pt;vertical-align:top;text-align:left}
+  .pr-par th{background:#eef2f6}
+  .pr-par tr{break-inside:avoid}
+  p.pr-src,p.pr-lit,p.pr-nat{margin:0 0 6pt}
+}
+
+/* 한글은 낱말 중간에서 줄이 바뀌지 않게 한다(긴 영어 낱말은 그대로 넘겨 접는다). 원문은 한문일 수 있어 제외. */
+.nat,.lit,.mean,.tok .g,.sheet-text,.defs li,.sheet-ctx,.cites .chip,.item p,.hint,.pr-nat,.pr-lit,.pr-mean,.pr-par td{word-break:keep-all;overflow-wrap:break-word}

@@ -5,6 +5,7 @@ import { bus, job, runTranslate, ensureSegments, retranslate } from '../job.js';
 import { errorText } from '../claude.js';
 import { openWordSheet } from './wordsheet.js';
 import { openRefViewer } from './refviewer.js';
+import { openExport } from './exportview.js';
 
 const AA_PRESET = 'Alcoholics Anonymous(AA) 문헌이다. 빅북, 12단계, 12전통 등 AA 공동체의 관용 용어는 용어집을 우선해 일관되게 옮긴다. 1930~50년대 미국 영어와 기독교적·옥스퍼드 그룹의 배경이 있는 표현, 당시의 알코올중독 인식을 알고 번역에 반영한다. 한국 AA의 공식 번역어가 용어집이나 참고 문헌에 있으면 그것을 따른다.';
 
@@ -44,8 +45,6 @@ export function renderDoc(root, id) {
             await putDoc(doc); toast('저장했습니다.'); h1.textContent = doc.title;
           } }, '저장')),
         h('div', { class: 'btns', style: 'border-top:1px solid var(--line);padding-top:10px' },
-          h('button', { class: 'btn', type: 'button', onclick: exportMd }, '번역 내보내기(.md)'),
-          h('button', { class: 'btn', type: 'button', onclick: copyAll }, '번역 복사'),
           doc.source === 'images' ? h('button', { class: 'btn', type: 'button', onclick: addPhotos }, '사진 쪽 추가') : null)));
     const h1 = h('h1', { text: doc.title });
 
@@ -59,7 +58,7 @@ export function renderDoc(root, id) {
 
     root.append(
       h('a', { href: '#/library', class: 'sub', style: 'text-decoration:none' }, '← 문헌 목록'), h1,
-      h('div', { class: 'meta', style: 'margin:6px 0 12px' }, h('span', { class: 'chip', text: LANGS[doc.lang] || '언어 미정' }), h('span', { class: 'chip', text: doc.pageCount + unit })),
+      h('div', { class: 'meta', style: 'margin:6px 0 12px;align-items:center' }, h('span', { class: 'chip', text: LANGS[doc.lang] || '언어 미정' }), h('span', { class: 'chip', text: doc.pageCount + unit }), h('button', { class: 'btn small primary', type: 'button', style: 'margin-left:auto', onclick: () => openExport(doc, n) }, '내보내기')),
       meta, h('div', { style: 'height:10px' }), pager, pageStatus, pagePanel(), segBox, actionBar()
     );
     pagerMid._input = pageIn;
@@ -196,26 +195,6 @@ export function renderDoc(root, id) {
     const err = await runTranslate(doc.id, pages);
     if (err) toast(errorText(err), 7000); else toast('번역을 마쳤습니다.');
     if (alive) await drawSegs();
-  }
-
-  /* ---------- 내보내기 ---------- */
-  async function mdText() {
-    const segs = await segsOfDoc(doc.id);
-    const L = [`# ${doc.title}`, ''];
-    if (doc.author) L.push(`저자: ${doc.author}`, '');
-    let page = 0;
-    for (const s of segs) {
-      if (s.state !== 'done') continue;
-      if (s.page !== page) { page = s.page; L.push(`## ${page}${doc.source === 'text' ? '구간' : '쪽'}`, ''); }
-      L.push(`**원문** ${s.src}`, '', '**단어·구문** ' + s.tokens.map(t => `${t.w}(${t.g})`).join(' '), '', ...(s.literal ? [`**직역** ${s.literal}`, ''] : []), `**번역** ${s.natural}`, '', ...(s.meaning ? [`**해석** ${s.meaning}`, ''] : []));
-      if (s.cites?.length) L.push('참고: ' + s.cites.map(x => `《${x.title}》 ${x.page}${x.unit || '쪽'}`).join(', '), '');
-    }
-    return L.join('\n');
-  }
-  async function exportMd() { download((doc.title || '번역').replace(/[\\/:*?"<>|]/g, '_') + '.md', await mdText(), 'text/markdown'); }
-  async function copyAll() {
-    const segs = (await segsOfDoc(doc.id)).filter(s => s.state === 'done');
-    try { await navigator.clipboard.writeText(segs.map(s => s.natural).join('\n\n')); toast('번역문을 복사했습니다.'); } catch { toast('복사하지 못했습니다.'); }
   }
 
   /* ---------- 이벤트 ---------- */
