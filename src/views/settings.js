@@ -8,6 +8,8 @@ export function renderSettings(root) {
   const model = h('select', { id: 's-model' }, MODELS.map(m => h('option', { value: m.id, text: m.label })));
   const style = h('select', { id: 's-style' }, Object.keys(STYLES).map(s => h('option', { text: s })));
   const seg = h('select', { id: 's-seg' }, h('option', { value: 'sentence', text: '문장 단위 (단어·구문이 촘촘함)' }), h('option', { value: 'paragraph', text: '문단 단위 (호출이 적음)' }));
+  const speed = h('select', { id: 's-speed' }, h('option', { value: 'fast', text: '빠르게 (기본)' }), h('option', { value: 'deep', text: '정밀하게 (모델이 먼저 깊이 생각, 훨씬 느림)' }));
+  const conc = h('select', { id: 's-conc' }, [1, 2, 3, 4, 5].map(n => h('option', { value: String(n), text: n === 3 ? '3개 (기본)' : n + '개' })));
   const ocr = h('input', { type: 'checkbox', id: 's-ocr' });
   const cross = h('input', { type: 'checkbox', id: 's-cross' });
   const meaning = h('input', { type: 'checkbox', id: 's-meaning' });
@@ -20,6 +22,8 @@ export function renderSettings(root) {
     model.value = (await getKV('model')) || DEFAULT_MODEL;
     style.value = (await getKV('style')) || '합니다체';
     seg.value = (await getKV('segMode')) || 'sentence';
+    speed.value = (await getKV('speed')) || 'fast';
+    conc.value = String(Number(await getKV('concurrency')) || 3);
     ocr.checked = (await getKV('autoOcr')) !== false;
     cross.checked = (await getKV('crossLang')) !== false;
     meaning.checked = (await getKV('withMeaning')) === true;
@@ -33,6 +37,8 @@ export function renderSettings(root) {
   model.addEventListener('change', () => save('model', model.value));
   style.addEventListener('change', () => save('style', style.value));
   seg.addEventListener('change', () => save('segMode', seg.value));
+  speed.addEventListener('change', () => save('speed', speed.value));
+  conc.addEventListener('change', () => save('concurrency', Number(conc.value)));
   ocr.addEventListener('change', () => save('autoOcr', ocr.checked));
   cross.addEventListener('change', () => save('crossLang', cross.checked));
   meaning.addEventListener('change', () => save('withMeaning', meaning.checked));
@@ -60,6 +66,8 @@ export function renderSettings(root) {
       h('label', { class: 'f', for: 's-model' }, '모델', model),
       h('label', { class: 'f', for: 's-style' }, '번역 문체', style),
       h('label', { class: 'f', for: 's-seg' }, '구절 나누기', seg),
+      h('label', { class: 'f', for: 's-speed' }, '번역 속도', speed),
+      h('label', { class: 'f', for: 's-conc' }, '동시에 보내는 묶음 수 (많을수록 빠르지만 사용 한도에 먼저 닿을 수 있습니다)', conc),
       h('label', { style: 'display:flex;gap:10px;align-items:center' }, ocr, '글자가 없는 쪽(스캔·사진)은 번역 전에 자동으로 읽기'),
       h('label', { style: 'display:flex;gap:10px;align-items:center' }, cross, '언어가 다른 참고 문헌도 찾기 (짧은 추가 호출이 듭니다)'),
       h('label', { style: 'display:flex;gap:10px;align-items:center' }, meaning, '의미와 해석도 덧붙이기 (답이 길어져 시간과 비용이 늘어납니다)')),

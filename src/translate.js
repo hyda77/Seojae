@@ -122,7 +122,7 @@ export async function translateBatch(doc, segs, prev, ctx, signal) {
     `원문 언어: ${langName}` + (doc.genre ? `\n문헌 성격: ${doc.genre}` : '') + `\n문헌 제목: ${doc.title}`,
     hits.length ? '[용어집 — 이 번역어를 따를 것]\n' + hits.map(g => `- ${g.term} → ${g.ko}` + (g.note ? ` (${g.note})` : '')).join('\n') : '',
     refText ? '[참고 문헌 발췌 — 관련 있을 때만 번역에 반영하고' + (ctx.withMeaning ? ', 해석에서 문헌 제목을 밝히며' : '') + ' cites에 라벨을 적는다]\n' + refText : '',
-    prev ? `[바로 앞 구절]\n원문: ${prev.src}\n번역: ${prev.natural}` : '',
+    prev ? `[바로 앞 구절]\n원문: ${prev.src}` + (prev.natural ? `\n번역: ${prev.natural}` : '') : '',
     '[번역할 구절]\n' + segs.map((s, k) => `${k + 1}. ${s.src}`).join('\n'),
     '각 구절에 대해 제출할 것:\n' +
     '- tokens(단어·구문): 원문을 어순 그대로 단어·어절·구 단위로 끊고 단위마다 한국어 풀이를 붙인다. w는 원문 글자 그대로(구두점은 앞 단위에 붙임)이며 이어 붙이면 원문이 되어야 한다. g는 짧은 풀이이고 문법 정보는 가운데점으로 덧붙인다(예: 과거·3인칭). 한문은 글자마다가 아니라 의미 단위로 끊는다.\n' +

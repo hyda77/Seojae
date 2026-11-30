@@ -199,7 +199,7 @@ export function renderDoc(root, id) {
 
   /* ---------- 이벤트 ---------- */
   const onSeg = e => { if (e.detail.docId === id && e.detail.page === n) { drawSegs(); } };
-  const onProg = e => { if (e.detail.docId === id) pageStatus.textContent = job.running ? `${job.label} 번역 중 (${job.done} / ${job.total})` : ''; };
+  const onProg = e => { if (e.detail.docId === id) pageStatus.textContent = job.running ? `번역 중 · ${job.label}` : ''; };
   const onPage = e => { if (e.detail.docId === id && e.detail.page === n) getPage(id, n).then(p => { textArea.value = p?.text || ''; }); };
   bus.addEventListener('seg', onSeg); bus.addEventListener('progress', onProg); bus.addEventListener('page', onPage);
   bus.addEventListener('end', onProg);

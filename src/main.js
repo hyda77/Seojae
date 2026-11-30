@@ -39,7 +39,7 @@ function drawBanner() {
   if (!job.running) return;
   banner.textContent = '';
   banner.append(
-    h('span', {}, `번역 중 · ${job.label || ''} (${job.done} / ${job.total}쪽)`),
+    h('span', {}, `번역 중 · ${job.label || ''}`),
     h('button', { class: 'btn small', onclick: stopJob, type: 'button' }, '중지')
   );
 }

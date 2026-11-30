@@ -11,6 +11,8 @@ export const DEFAULT_MODEL = 'claude-sonnet-5-5';
 export const CHEAP_MODEL = 'claude-haiku-5-5';
 const URL = 'https://api.anthropic.com/v1/messages';
 
+let thinkingRejected = false;
+
 export class AppError extends Error {
   constructor(code, detail) { super(detail || code); this.code = code; this.detail = detail || ''; }
 }
@@ -39,6 +41,8 @@ export async function callClaude({ system, messages, tool, maxTokens = 16000, mo
     system = (system ? system + '\n\n' : '') + `결과는 반드시 ${tool.name} 도구를 호출해 제출한다. 도구 호출 외의 글은 쓰지 않는다.`;
   }
   if (system) body.system = system;
+  // 번역에는 깊이 생각하는 단계가 대부분 필요 없고 시간만 늘린다. 기본은 끄고, 설정에서 켤 수 있다.
+  if (((await getKV('speed')) || 'fast') === 'fast' && !thinkingRejected) body.thinking = { type: 'disabled' };
   let delay = 3000;
   for (let attempt = 0; attempt < 4; attempt++) {
     let res;
@@ -62,6 +66,7 @@ export async function callClaude({ system, messages, tool, maxTokens = 16000, mo
     let detail = '';
     try { detail = (await res.json()).error?.message || ''; } catch { /* ignore */ }
     if (res.status === 401 || res.status === 403) throw new AppError('badkey', detail);
+    if (res.status === 400 && body.thinking && /thinking/i.test(detail)) { thinkingRejected = true; delete body.thinking; continue; }
     if (res.status === 400) throw new AppError('bad_request', detail);
     if (res.status === 429 || res.status === 529 || res.status >= 500) {
       if (attempt === 3) throw new AppError(res.status === 429 ? 'rate_limited' : 'overloaded', detail);
