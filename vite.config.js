@@ -1,11 +1,19 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { viteSingleFile } from 'vite-plugin-singlefile';
+import { fileURLToPath } from 'node:url';
+
+// SINGLE=1 이면 HTML 파일 하나(모든 코드·스타일·작업자 포함)로 빌드한다. 서버 없이 파일로 열 수 있다.
+const single = process.env.SINGLE === '1';
 
 export default defineConfig({
   base: './',
-  build: { target: 'es2022', chunkSizeWarningLimit: 2500 },
+  build: single
+    ? { target: 'es2022', outDir: 'dist-single', assetsInlineLimit: 1e9, cssCodeSplit: false, chunkSizeWarningLimit: 1e9, rollupOptions: { output: { inlineDynamicImports: true } } }
+    : { target: 'es2022', chunkSizeWarningLimit: 2500 },
   worker: { format: 'es' },
-  plugins: [
+  resolve: single ? { alias: { 'virtual:pwa-register': fileURLToPath(new URL('./src/pwa-stub.js', import.meta.url)) } } : {},
+  plugins: single ? [viteSingleFile()] : [
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
